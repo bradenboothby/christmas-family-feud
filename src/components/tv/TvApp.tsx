@@ -1,29 +1,37 @@
 "use client";
 
 import { useState } from "react";
+import { BuzzerBanner } from "@/components/stage/BuzzerBanner";
+import { DemoBadge } from "@/components/stage/DemoBadge";
 import { FinalScores } from "@/components/stage/FinalScores";
+import { JoinCodes } from "@/components/stage/JoinCodes";
 import { LightningBoard } from "@/components/stage/LightningBoard";
 import { LightningHeader } from "@/components/stage/LightningHeader";
 import { MarqueeSign } from "@/components/stage/MarqueeSign";
+import { PauseCard } from "@/components/stage/PauseCard";
 import { RoundStage } from "@/components/stage/RoundStage";
 import { StrikeIndicator, StrikeOverlay } from "@/components/stage/StrikeOverlay";
 import { TimerDisplay } from "@/components/stage/TimerDisplay";
 import { useCountdown } from "@/hooks/useCountdown";
 import { useGameSounds } from "@/hooks/useGameSounds";
-import { useShowSubscription } from "@/hooks/useShowSubscription";
+import { useStageStream } from "@/hooks/useShowStream";
 import { useTimerSounds } from "@/hooks/useTimerSounds";
 import { MAX_STRIKES } from "@/lib/game/rules";
+import type { StageMessage } from "@/lib/show/messages";
 import { unlockAudio } from "@/lib/sound";
 import type { ShowState } from "@/lib/show/types";
+import { BuzzOverlay } from "./BuzzOverlay";
+import { useBuzzerSounds } from "./useBuzzerSounds";
 
 /**
- * The audience screen. Display-only: it follows whatever the host page publishes
- * and plays the sound effects.
+ * The audience screen. Display-only: it follows whatever the host page publishes,
+ * shows who buzzed in, and plays the sound effects.
  */
 export function TvApp() {
-  const feed = useShowSubscription("tv");
-  const show = feed?.show ?? null;
+  const feed = useStageStream("tv");
   const [started, setStarted] = useState(false);
+  const message = feed.message;
+  const show = message?.show ?? null;
 
   if (!started) {
     return (
@@ -45,40 +53,54 @@ export function TvApp() {
     );
   }
 
-  if (!show || show.game.phase === "setup") {
+  if (!message || !show || show.game.phase === "setup") {
     return (
       <TvSplash>
         <p className="font-display animate-twinkle text-2xl tracking-widest text-bulb-300">
-          The show starts soon…
+          {show ? "Grab a buzzer — the show starts soon!" : "Waiting for the host…"}
         </p>
-        {!show && <p className="text-cream/50">Waiting for the host to open /host.</p>}
+        {message && (
+          <JoinCodes teams={show?.game.teams ?? null} connections={message.connections} />
+        )}
       </TvSplash>
     );
   }
 
-  return <TvShow show={show} clockOffsetMs={feed?.clockOffsetMs ?? 0} />;
+  return <TvShow message={message} show={show} clockOffsetMs={feed.clockOffsetMs} />;
 }
 
 interface TvProps {
+  message: StageMessage;
   show: ShowState;
   clockOffsetMs: number;
 }
 
-function TvShow({ show, clockOffsetMs }: TvProps) {
+function TvShow({ message, show, clockOffsetMs }: TvProps) {
   const { game, soundEnabled } = show;
+  const { buzzer, pause, connections } = message;
   useGameSounds(game, soundEnabled);
+  useBuzzerSounds(buzzer, soundEnabled);
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-4 px-6 py-6">
-      <div className="flex justify-center">
+      <div className="flex flex-col items-center gap-2">
         <MarqueeSign />
+        {game.settings.demoMode && <DemoBadge />}
       </div>
-      <TvPhase show={show} clockOffsetMs={clockOffsetMs} />
+      <TvPhase message={message} show={show} clockOffsetMs={clockOffsetMs} />
+
+      {show.showJoinCodes && !pause.paused && (
+        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center gap-6 bg-navy-950/90 p-6 backdrop-blur-sm">
+          <p className="font-display text-4xl text-bulb-300">Grab a buzzer!</p>
+          <JoinCodes teams={game.teams} connections={connections} />
+        </div>
+      )}
+      {pause.paused && <PauseCard missing={pause.missing} teams={game.teams} />}
     </main>
   );
 }
 
-function TvPhase({ show, clockOffsetMs }: TvProps) {
+function TvPhase({ message, show, clockOffsetMs }: TvProps) {
   const { game } = show;
   switch (game.phase) {
     case "round": {
@@ -90,11 +112,13 @@ function TvPhase({ show, clockOffsetMs }: TvProps) {
             survey={game.surveys[round.index]}
             teams={game.teams}
             roundCount={game.surveys.length}
+            banner={<BuzzerBanner buzzer={message.buzzer} round={round} teams={game.teams} />}
           />
           <div className="flex justify-center">
             <StrikeIndicator strikes={round.strikes} max={MAX_STRIKES} />
           </div>
           <StrikeOverlay flash={round.strikeFlash} />
+          <BuzzOverlay buzzer={message.buzzer} teams={game.teams} />
         </>
       );
     }
@@ -111,7 +135,7 @@ function TvPhase({ show, clockOffsetMs }: TvProps) {
   }
 }
 
-function TvLightning({ show, clockOffsetMs }: TvProps) {
+function TvLightning({ show, clockOffsetMs }: { show: ShowState; clockOffsetMs: number }) {
   const { game } = show;
   const lightning = game.lightning!;
   const player = lightning.activePlayer;
@@ -135,7 +159,7 @@ function TvLightning({ show, clockOffsetMs }: TvProps) {
 
 function TvSplash({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-6 text-center">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-8 px-6 py-10 text-center">
       <MarqueeSign size="lg" />
       {children}
     </main>

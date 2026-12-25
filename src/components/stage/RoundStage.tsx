@@ -13,10 +13,20 @@ interface RoundStageProps {
   onReveal?: (answerIndex: number) => void;
   /** Host only: show hidden answers faintly. */
   peek?: boolean;
+  /** Shown between the podiums and the question, e.g. who buzzed in. */
+  banner?: React.ReactNode;
 }
 
 /** What a main round looks like: round badge, podiums, question and answer board. */
-export function RoundStage({ round, survey, teams, roundCount, onReveal, peek }: RoundStageProps) {
+export function RoundStage({
+  round,
+  survey,
+  teams,
+  roundCount,
+  onReveal,
+  peek,
+  banner,
+}: RoundStageProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-center gap-3 text-center">
@@ -31,6 +41,7 @@ export function RoundStage({ round, survey, teams, roundCount, onReveal, peek }:
       </div>
 
       <Scoreboard teams={teams} round={round} />
+      {banner}
 
       <div className="rounded-2xl bg-navy-900/80 px-5 py-3 text-center ring-1 ring-white/10">
         <h2 className="text-2xl leading-tight font-extrabold text-balance text-cream sm:text-4xl">

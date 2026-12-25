@@ -2,11 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { DEMO_LIGHTNING_SURVEYS, DEMO_ROUND_SURVEYS } from "@/data/demoSurveys";
 import { LIGHTNING_SURVEYS, ROUND_SURVEYS } from "@/data/surveys";
 import { LIGHTNING_TARGET, MAX_ROUNDS, MIN_ROUNDS, multiplierFor } from "@/lib/game/rules";
 import { TEAM_IDS, type GameSettings, type TeamId } from "@/lib/game/types";
 import { shuffle } from "@/lib/shuffle";
 import { useGame } from "./GameProvider";
+import { ReadinessChecklist } from "./ReadinessChecklist";
 import { MarqueeSign } from "@/components/stage/MarqueeSign";
 import { TEAM_COLORS } from "@/components/stage/teamColors";
 
@@ -20,7 +22,8 @@ const HOW_TO_PLAY = [
 ];
 
 export function SetupScreen() {
-  const { state, dispatch } = useGame();
+  const { state, dispatch, pause, continueWithoutMissing } = useGame();
+  const missing = pause.missing.filter((component) => component !== "host");
   const [settings, setSettings] = useState<GameSettings>(state.settings);
 
   const setTeamName = (team: TeamId, name: string) =>
@@ -32,11 +35,13 @@ export function SetupScreen() {
       a: settings.teamNames.a.trim() || "Family 1",
       b: settings.teamNames.b.trim() || "Family 2",
     };
+    // Starting without every screen means playing on without them until they join.
+    if (missing.length > 0) continueWithoutMissing();
     dispatch({
       type: "START_GAME",
       settings: { ...settings, teamNames },
-      surveys: shuffle(ROUND_SURVEYS),
-      lightningSurveys: shuffle(LIGHTNING_SURVEYS),
+      surveys: shuffle(settings.demoMode ? DEMO_ROUND_SURVEYS : ROUND_SURVEYS),
+      lightningSurveys: shuffle(settings.demoMode ? DEMO_LIGHTNING_SURVEYS : LIGHTNING_SURVEYS),
     });
   }
 
@@ -113,8 +118,35 @@ export function SetupScreen() {
             </span>
           </label>
 
-          <Button type="submit" size="lg" className="w-full">
-            🎄 Start the Show
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-bulb-400/10 p-3 ring-1 ring-bulb-400/30">
+            <input
+              type="checkbox"
+              checked={!!settings.demoMode}
+              onChange={(e) => setSettings((s) => ({ ...s, demoMode: e.target.checked }))}
+              className="mt-1 size-5 accent-bulb-400"
+            />
+            <span>
+              <span className="font-semibold">🧪 Demo mode</span>
+              <span className="block text-sm text-cream/60">
+                Plays with made-up, non-Christmas questions so you can test the TV, buzzers and
+                lightning round without seeing the real answers.
+              </span>
+            </span>
+          </label>
+
+          <ReadinessChecklist teamNames={settings.teamNames} />
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            variant={missing.length ? "ghost" : "primary"}
+          >
+            {missing.length
+              ? `Start anyway (${missing.length} not connected)`
+              : settings.demoMode
+                ? "🧪 Start a demo game"
+                : "🎄 Start the Show"}
           </Button>
         </form>
 

@@ -1,21 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { BOARD_TOTAL, LIGHTNING_QUESTION_COUNT, MAX_ROUNDS } from "@/lib/game/rules";
+import { DEMO_LIGHTNING_SURVEYS, DEMO_ROUND_SURVEYS } from "./demoSurveys";
 import { LIGHTNING_SURVEYS, ROUND_SURVEYS } from "./surveys";
 
-const ALL_SURVEYS = [...ROUND_SURVEYS, ...LIGHTNING_SURVEYS];
+const ALL_SURVEYS = [
+  ...ROUND_SURVEYS,
+  ...LIGHTNING_SURVEYS,
+  ...DEMO_ROUND_SURVEYS,
+  ...DEMO_LIGHTNING_SURVEYS,
+];
+const SETS = [
+  ["real", ROUND_SURVEYS, LIGHTNING_SURVEYS],
+  ["demo", DEMO_ROUND_SURVEYS, DEMO_LIGHTNING_SURVEYS],
+] as const;
 const MAX_ANSWERS = 8; // the board has 8 slots and shortcuts 1–8
 const MIN_LIGHTNING_ANSWERS = 4;
 
 describe("survey data", () => {
-  it("has enough questions for the longest game", () => {
-    expect(ROUND_SURVEYS.length).toBeGreaterThanOrEqual(MAX_ROUNDS);
-    expect(LIGHTNING_SURVEYS.length).toBeGreaterThanOrEqual(LIGHTNING_QUESTION_COUNT);
+  it.each(SETS)("has enough %s questions for the longest game", (_, rounds, lightning) => {
+    expect(rounds.length).toBeGreaterThanOrEqual(MAX_ROUNDS);
+    expect(lightning.length).toBeGreaterThanOrEqual(LIGHTNING_QUESTION_COUNT);
   });
 
-  it("gives lightning questions at least 4 answers, so both players can score", () => {
-    for (const survey of LIGHTNING_SURVEYS) {
+  it.each(SETS)("gives %s lightning questions at least 4 answers", (_, __, lightning) => {
+    for (const survey of lightning) {
       expect(survey.answers.length, survey.id).toBeGreaterThanOrEqual(MIN_LIGHTNING_ANSWERS);
     }
+  });
+
+  it("keeps demo questions separate from the real ones", () => {
+    const real = new Set([...ROUND_SURVEYS, ...LIGHTNING_SURVEYS].map((s) => s.question));
+    const demo = [...DEMO_ROUND_SURVEYS, ...DEMO_LIGHTNING_SURVEYS];
+    expect(demo.some((s) => real.has(s.question))).toBe(false);
   });
 
   it("uses unique ids", () => {

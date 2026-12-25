@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { DEMO_LIGHTNING_SURVEYS, DEMO_ROUND_SURVEYS } from "@/data/demoSurveys";
 import { LIGHTNING_SURVEYS, ROUND_SURVEYS } from "@/data/surveys";
-import { useShowSubscription } from "@/hooks/useShowSubscription";
+import { useStageStream } from "@/hooks/useShowStream";
 import { multiplierFor } from "@/lib/game/rules";
 import type { GameState, Survey } from "@/lib/game/types";
 import { SurveyCard } from "./SurveyCard";
@@ -13,7 +14,7 @@ type View = "game" | "all";
 
 /** Printable list of every answer, for the host's eyes only. */
 export function HostSheet() {
-  const game = useShowSubscription("viewer")?.show.game ?? null;
+  const game = useStageStream("viewer").message?.show?.game ?? null;
   const hasGame = !!game && game.phase !== "setup" && game.surveys.length > 0;
   const [view, setView] = useState<View>("game");
   const showGame = hasGame && view === "game";
@@ -51,7 +52,7 @@ export function HostSheet() {
         </div>
       </header>
 
-      {showGame ? <GameQuestions game={game} /> : <AllQuestions />}
+      {showGame ? <GameQuestions game={game} /> : <AllQuestions demo={!!game?.settings.demoMode} />}
     </main>
   );
 }
@@ -87,15 +88,37 @@ function GameQuestions({ game }: { game: GameState }) {
   );
 }
 
-function AllQuestions() {
+/** Every question in the bank: the demo set during a demo game, else the real one (on request). */
+function AllQuestions({ demo }: { demo: boolean }) {
+  const [showReal, setShowReal] = useState(false);
+
+  if (!demo && !showReal) {
+    return (
+      <div className="flex flex-col items-center gap-4 rounded-3xl bg-navy-900/80 p-10 text-center ring-1 ring-white/10 print:hidden">
+        <p className="text-5xl" aria-hidden>
+          🙈
+        </p>
+        <p className="max-w-md text-lg text-cream/80">
+          This lists every real answer. Testing first? Start a <strong>demo mode</strong> game and
+          this page shows the made-up questions instead.
+        </p>
+        <Button variant="danger" onClick={() => setShowReal(true)}>
+          Show the real answers (spoilers!)
+        </Button>
+      </div>
+    );
+  }
+
+  const rounds = demo ? DEMO_ROUND_SURVEYS : ROUND_SURVEYS;
+  const lightning = demo ? DEMO_LIGHTNING_SURVEYS : LIGHTNING_SURVEYS;
   return (
     <>
-      <Section title="Main round questions">
-        {ROUND_SURVEYS.map((survey, i) => (
+      <Section title={demo ? "Demo round questions" : "Main round questions"}>
+        {rounds.map((survey, i) => (
           <SurveyCard key={survey.id} label={`Question ${i + 1}`} survey={survey} />
         ))}
       </Section>
-      <LightningSection surveys={LIGHTNING_SURVEYS} />
+      <LightningSection surveys={lightning} />
     </>
   );
 }

@@ -25,6 +25,8 @@ export interface GameSettings {
   teamNames: Record<TeamId, string>;
   roundCount: number;
   lightningRound: boolean;
+  /** Play with made-up questions, to test everything without seeing the real answers. */
+  demoMode?: boolean;
 }
 
 /**
@@ -41,6 +43,21 @@ export interface StrikeFlash {
   count: number;
 }
 
+/**
+ * A buzzer face-off: the family that rang in first answers, then (unless they found the
+ * #1 answer) the other family. The higher-ranked answer wins, and that family plays or passes.
+ */
+export interface FaceoffState {
+  /** The family that buzzed in first. */
+  first: TeamId;
+  /** The family answering now. */
+  turn: TeamId;
+  /** Each family's answer: the index of the tile it revealed, or null for a miss. */
+  picks: Partial<Record<TeamId, number | null>>;
+  /** Set once decided; that family chooses to play or pass. */
+  winner: TeamId | null;
+}
+
 export interface RoundState {
   index: number;
   multiplier: number;
@@ -51,6 +68,8 @@ export interface RoundState {
   controllingTeam: TeamId | null;
   winner: TeamId | null;
   strikeFlash: StrikeFlash | null;
+  /** The buzzer face-off, once someone has buzzed in. Missing in games saved by older versions. */
+  faceoff?: FaceoffState | null;
 }
 
 export type LightningPlayer = 0 | 1;
@@ -92,6 +111,8 @@ export type GameAction =
   | { type: "REVEAL_ANSWER"; answerIndex: number }
   | { type: "STRIKE" }
   | { type: "SET_CONTROL"; team: TeamId }
+  /** A family rang in first on the buzzers. */
+  | { type: "FACEOFF_BUZZ"; team: TeamId }
   | { type: "NEXT_ROUND" }
   | { type: "ADJUST_SCORE"; team: TeamId; delta: number }
   | {

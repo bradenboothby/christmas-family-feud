@@ -48,15 +48,51 @@ function StageControls({
   strike,
 }: HostControlsProps & { strike: () => void }) {
   switch (round.stage) {
-    case "faceoff":
+    case "faceoff": {
+      const faceoff = round.faceoff ?? null;
+      const pickTeam = (team: TeamId) => dispatch({ type: "SET_CONTROL", team });
+
+      if (faceoff?.winner) {
+        const winner = faceoff.winner;
+        return (
+          <>
+            <Hint>
+              <strong>{teams[winner].name}</strong> won the face-off. Play or pass?
+            </Hint>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => pickTeam(winner)} title={`Shortcut: ${winner.toUpperCase()}`}>
+                {teams[winner].name} play
+              </Button>
+              <Button variant="ghost" onClick={() => pickTeam(otherTeam(winner))}>
+                Pass to {teams[otherTeam(winner)].name}
+              </Button>
+            </div>
+          </>
+        );
+      }
+
+      if (faceoff) {
+        const answering = teams[faceoff.turn].name;
+        return (
+          <>
+            <Hint>
+              <strong>{answering}</strong> answer. Reveal their answer, or ✕ if it&apos;s not on the
+              board.
+            </Hint>
+            <StrikeButton onClick={strike}>Not on the board</StrikeButton>
+          </>
+        );
+      }
+
       return (
         <>
-          <Hint>Face-off! Who gets to play?</Hint>
+          <Hint>Face-off! Open the buzzers, or pick who plays.</Hint>
           <div className="flex flex-wrap gap-2">
             {TEAM_IDS.map((team) => (
               <Button
                 key={team}
-                onClick={() => dispatch({ type: "SET_CONTROL", team })}
+                variant="ghost"
+                onClick={() => pickTeam(team)}
                 title={`Shortcut: ${team.toUpperCase()}`}
               >
                 {teams[team].name} play
@@ -66,6 +102,7 @@ function StageControls({
           </div>
         </>
       );
+    }
 
     case "play":
       return (

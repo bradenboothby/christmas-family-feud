@@ -9,6 +9,9 @@ interface ScoreboardProps {
 
 function statusFor(team: TeamId, round: RoundState): string | null {
   if (round.winner) return round.winner === team ? `+${round.bank}` : null;
+  const faceoff = round.stage === "faceoff" ? round.faceoff : null;
+  if (faceoff?.winner) return faceoff.winner === team ? "Won face-off!" : null;
+  if (faceoff) return faceoff.turn === team ? "Answering" : null;
   if (!round.controllingTeam) return null;
   if (round.stage === "steal") {
     return otherTeam(round.controllingTeam) === team ? "Stealing!" : null;

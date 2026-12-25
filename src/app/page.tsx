@@ -12,13 +12,18 @@ const SCREENS = [
     title: "📺 TV screen",
     description: "Open in another window and share it to the TV. It follows the host.",
   },
+  {
+    href: "/t1",
+    title: "📱 Family buzzers",
+    description: "Phones scan the QR codes on the TV, or open /t1 and /t2.",
+  },
 ] as const;
 
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-10 px-6 py-10 text-center">
       <MarqueeSign size="lg" />
-      <div className="grid w-full max-w-2xl gap-4 sm:grid-cols-2">
+      <div className="grid w-full max-w-4xl gap-4 sm:grid-cols-3">
         {SCREENS.map((screen) => (
           <Link
             key={screen.href}
@@ -32,8 +37,9 @@ export default function Home() {
         ))}
       </div>
       <p className="max-w-xl text-sm text-cream/50">
-        Both windows talk through the local server, so they can be in different browsers (say, the
-        TV in Safari and the host in Chrome) as long as they use the same address.
+        Every screen talks through this computer&apos;s local server, so they can be on different
+        devices on the same Wi-Fi. The game pauses if the host, the TV or a family&apos;s buzzer
+        drops out.
       </p>
     </main>
   );

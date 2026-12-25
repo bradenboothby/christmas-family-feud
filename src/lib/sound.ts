@@ -76,6 +76,33 @@ export const sounds = {
       })),
     ),
 
+  /** Bright two-tone "ba-ding!" when a team rings in first. */
+  buzzIn: () =>
+    playNotes([
+      { frequency: 783.99, start: 0, duration: 0.18, type: "square", volume: 0.14 },
+      { frequency: 1046.5, start: 0.11, duration: 0.45, type: "square", volume: 0.14 },
+      { frequency: 2093, start: 0.11, duration: 0.5, type: "sine", volume: 0.08 },
+    ]),
+
+  /** Quick rising sleigh-bell run: the buzzers are open. */
+  buzzersOpen: () =>
+    playNotes(
+      [1046.5, 1318.5, 1568, 2093].map((frequency, i) => ({
+        frequency,
+        start: i * 0.06,
+        duration: 0.25,
+        type: "triangle",
+        volume: 0.12,
+      })),
+    ),
+
+  /** Soft falling "bwomp" for the team that was a beat too slow. */
+  tooSlow: () =>
+    playNotes([
+      { frequency: 392, start: 0, duration: 0.2, type: "triangle", volume: 0.14 },
+      { frequency: 311, start: 0.16, duration: 0.35, type: "triangle", volume: 0.14 },
+    ]),
+
   /** Short tick for the lightning-round countdown. */
   tick: () =>
     playNotes([{ frequency: 880, start: 0, duration: 0.08, type: "square", volume: 0.06 }]),

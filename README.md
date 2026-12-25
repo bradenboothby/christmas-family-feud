@@ -13,31 +13,66 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) and pick a screen.
 
-## Two screens: host and TV
+## The four screens
 
 | Page          | What it's for                                                      |
 | ------------- | ------------------------------------------------------------------ |
-| `/host`       | Your control panel. Shows every answer faintly, plus all controls. |
+| `/host`       | Your control panel (a laptop or iPad). Shows every answer faintly. |
 | `/tv`         | The audience screen. Display only. Share this window to the TV.    |
+| `/t1`, `/t2`  | Each family's buzzer, on phones. Any number of phones per family.  |
 | `/host/sheet` | Printable answer sheet that follows the current game.              |
 
-1. Run `npm run dev` and open `http://localhost:3000/host` in one window.
-2. Open `http://localhost:3000/tv` in another window (Safari is fine), click **Start the TV**
-   (browsers need one click before they'll play sound), and make it full screen (Ctrl ⌘ F).
-3. Screen-share the TV window. The host's top bar shows **TV connected** once it's following.
+1. On the Mac, run `npm run dev` and open `http://localhost:3000/tv`. Click **Start the TV**
+   (browsers need one click before they'll play sound), make it full screen (Ctrl ⌘ F) and share
+   it to the TV.
+2. Open `/host` on your laptop or iPad, using the Mac's address (e.g.
+   `http://192.168.0.212:3000/host`).
+3. Each family scans its QR code on the TV (or opens `/t1` / `/t2`), types a name and taps
+   **Get my buzzer**. The setup screen shows a checklist of who's ready.
+
+### Demo mode
+
+Tick **🧪 Demo mode** on the setup screen to play with made-up, non-Christmas questions
+(`src/data/demoSurveys.ts`). Everything works the same (TV, buzzers, face-offs, lightning round),
+so you can test the whole setup without seeing the real answers. Demo games are marked on the TV and
+the host. The answer sheet shows the demo questions during a demo game, and hides the real list
+behind a spoiler button when no game is running.
+
+### Buzzing in
+
+At the start of each round, press **Open buzzers** (or Space) on the host. Every buzzer phone lights up and
+chimes; the first family to tap rings in. The TV flashes their name (and the player's, if they
+gave one) with their reaction time, and shows how far behind the other family was. The family that rang in
+answers first, and the TV, podiums and phones follow the face-off from there ("Your turn to
+answer!", "Won the face-off: play or pass?"). **Open again** restarts after a false start. Buzzers
+close on their own once a family takes the board. The server decides who was first, by the order the taps reach it.
+
+### All four screens, or the game pauses
+
+The game needs the host, the TV and at least one buzzer per family. If any of them drops out for
+more than a couple of seconds during play, every screen shows **Game paused** with what's missing.
+Buzzers and the lightning clock are put on hold, and play resumes on its own when it's back. If a
+phone dies, the host can press **Continue without them**.
+
+Phones disconnect when their screen locks, so set **Auto-Lock to Never** on the buzzer phones
+(Settings → Display & Brightness), or give each family two phones. The game only pauses if a family
+has none connected.
+
+### How the screens talk
 
 Nothing goes over the internet. The host page sends each change to the local Next.js server
-(`POST /api/show`), and the server streams it to the TV with server-sent events
-(`GET /api/show`). So the two windows can be in different browsers, which wouldn't work with
-browser storage alone. Sound effects and the lightning clock play on the TV; the host's
-**TV sound** button turns the TV's sound on or off. If the TV window is refreshed or opened late,
-it catches up within a few seconds.
+(`POST /api/show`), phones send taps to `POST /api/buzzer`, and the server streams updates to every
+screen with server-sent events (`GET /api/show`). Phones only receive team names, scores and buzzer
+state, never the survey answers. Sound effects and the lightning clock play on the TV; the host's
+**TV sound** button turns them on or off.
 
 ## How a game works
 
 1. **Setup**: name the two families, choose 3–10 rounds, and decide whether to play the Lightning Round.
-2. **Face-off**: one player from each family answers. Revealed answers go into the bank. The host
-   then picks which family plays.
+2. **Face-off**: open the buzzers and the first family to ring in answers first. If they find the #1
+   answer they win the face-off; otherwise the other family answers, and the higher-ranked answer
+   wins. If both miss, open the buzzers again. The winner then chooses to **play or pass**.
+   (No phones? Just pick who plays.) Face-off answers go into the bank.
 3. **Play**: the controlling family keeps guessing. Every correct answer adds to the bank. If they
    clear the board, they win the bank.
 4. **Steal**: after 3 strikes, the other family gets one guess. If it's right they take the whole
@@ -47,7 +82,8 @@ it catches up within a few seconds.
    questions against the clock (20s and 25s) and try to reach 200 points together. Player 2 can't
    repeat Player 1's answers. **Lock in** guesses which survey answer the host's typing matches.
    If it guesses wrong, click ✎ on that answer to pick the right one (or "No match"), before or
-   after its points are revealed.
+   after its points are revealed. The clock stops as soon as the host starts typing and restarts
+   on **Lock in** or **Pass**, so typing on an iPad doesn't use up the player's time.
 
 ### Host keyboard shortcuts
 
@@ -85,20 +121,22 @@ any mis-click, and **Host tools** under the board let you adjust scores by hand.
 
 ```
 src/
-├── app/                     # Routes: / (picker), /host, /host/sheet, /tv, /api/show
+├── app/                     # Routes: /, /host, /host/sheet, /tv, /t1, /t2, /api/{show,buzzer,join}
 ├── components/
 │   ├── host/                # Host screens and GameProvider (owns the game, publishes it)
 │   │   ├── round/           # Host controls and score adjuster
 │   │   └── lightning/       # Answer recorder, match fixer, clock controls
 │   ├── stage/               # What the audience sees, shared by host and TV: boards, podiums
 │   ├── tv/                  # The TV screen (display only, plays sounds)
+│   ├── buzzer/              # The family buzzer phones
 │   ├── sheet/               # Printable answer sheet
 │   └── ui/                  # Generic UI: Button, ConfirmButton, BulbStrip (marquee lights)
 ├── data/surveys.ts          # Survey questions and answers. Add your own here!
 ├── hooks/                   # Show publish/subscribe, countdown, shortcuts, sound effects
 └── lib/
     ├── game/                # Pure game logic: types, rules, reducer, undo history, answer matching
-    ├── show/                # Host → TV relay: shared state type, in-memory store, lightning timer
+    ├── show/                # Server relay: in-memory store, stream messages, presence/pause, timer
+    ├── buzzer/              # Buzzer sessions (who was first), phone screen states
     ├── sound.ts             # Synthesized Web Audio sound effects (no audio files)
     ├── storage.ts           # localStorage persistence
     └── shuffle.ts

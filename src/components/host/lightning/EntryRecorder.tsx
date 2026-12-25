@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { displayAnswer, findMatchingAnswer } from "@/lib/game/matching";
 import type { Survey } from "@/lib/game/types";
+import { useGame } from "../GameProvider";
 import { AnswerPicker } from "./AnswerPicker";
 
 interface EntryRecorderProps {
@@ -24,13 +25,27 @@ export function EntryRecorder({
   const [response, setResponse] = useState("");
   const [showAnswers, setShowAnswers] = useState(false);
   const [duplicate, setDuplicate] = useState(false);
+  const { setTyping } = useGame();
+
+  // If this form goes away mid-answer (e.g. to fix a match), don't leave the clock held.
+  const setTypingRef = useRef(setTyping);
+  useEffect(() => {
+    setTypingRef.current = setTyping;
+  });
+  useEffect(() => () => setTypingRef.current(false), []);
+
+  function finish(text: string, answerIndex: number | null) {
+    setTyping(false); // the clock starts again for the next question
+    onRecord(text, answerIndex);
+  }
 
   function record(answerIndex: number | null, fallbackText = "") {
     if (answerIndex !== null && answerIndex === takenAnswerIndex) {
       setDuplicate(true);
+      setTyping(false); // they need a new answer, and that's on the clock
       return;
     }
-    onRecord(response || fallbackText, answerIndex);
+    finish(response || fallbackText, answerIndex);
   }
 
   function handleSubmit(event: FormEvent) {
@@ -55,7 +70,10 @@ export function EntryRecorder({
           enterKeyHint="done"
           value={response}
           onChange={(e) => {
-            setResponse(e.target.value);
+            const next = e.target.value;
+            // The first keystroke stops the clock; clearing the box starts it again.
+            if (!response.trim() !== !next.trim()) setTyping(next.trim() !== "");
+            setResponse(next);
             setDuplicate(false);
           }}
           placeholder="Type what they said…"
@@ -64,7 +82,7 @@ export function EntryRecorder({
         <Button type="submit" disabled={!response.trim()}>
           Lock in
         </Button>
-        <Button variant="ghost" onClick={() => onRecord("Pass", null)} title="Skip this question">
+        <Button variant="ghost" onClick={() => finish("Pass", null)} title="Skip this question">
           Pass
         </Button>
       </form>

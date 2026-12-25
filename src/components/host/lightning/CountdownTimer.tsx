@@ -7,7 +7,7 @@ import { useGame } from "../GameProvider";
 
 /** Host controls for the lightning clock. The TV shows the same clock. */
 export function CountdownTimer() {
-  const { timer, timerControls, clockOffsetMs } = useGame();
+  const { timer, timerControls, clockOffsetMs, heldForTyping } = useGame();
   const { remaining, running } = useCountdown(timer, clockOffsetMs);
 
   return (
@@ -20,12 +20,17 @@ export function CountdownTimer() {
           onClick={running ? timerControls.pause : timerControls.start}
           disabled={remaining === 0}
         >
-          {running ? "Pause" : "Start clock"}
+          {running ? "Pause" : heldForTyping ? "Resume" : "Start clock"}
         </Button>
         <Button size="sm" variant="ghost" onClick={timerControls.reset}>
           Reset
         </Button>
       </div>
+      {heldForTyping && (
+        <p className="animate-pop-in max-w-36 text-sm leading-snug font-semibold text-bulb-300">
+          ⏸ Paused while you type. Lock in to restart.
+        </p>
+      )}
     </div>
   );
 }

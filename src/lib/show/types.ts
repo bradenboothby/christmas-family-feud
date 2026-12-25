@@ -14,19 +14,15 @@ export interface ShowState {
   showPlayerOne: boolean;
   /** Lightning round clock for the active player, or null outside the lightning round. */
   timer: TimerState | null;
+  /** Whether the TV shows the QR codes for joining a team's buzzer. */
+  showJoinCodes: boolean;
+  /** The host chose to keep playing while a TV or buzzer is disconnected. */
+  continueWithoutMissing: boolean;
 }
 
 /** What the server answers when the host publishes. */
 export interface PublishResult {
-  tvScreens: number;
   /** The server's clock (epoch ms). Timers use it so every device counts down alike. */
-  serverTime: number;
-}
-
-/** One message on the show stream. */
-export interface ShowMessage {
-  show: ShowState;
-  /** The server's clock when the message was sent (epoch ms). */
   serverTime: number;
 }
 
@@ -37,6 +33,8 @@ export function isShowState(value: unknown): value is ShowState {
     isGameState(candidate.game) &&
     typeof candidate.soundEnabled === "boolean" &&
     typeof candidate.showPlayerOne === "boolean" &&
+    typeof candidate.showJoinCodes === "boolean" &&
+    typeof candidate.continueWithoutMissing === "boolean" &&
     (candidate.timer === null || typeof candidate.timer === "object")
   );
 }
