@@ -10,14 +10,12 @@ import type { TeamId } from "@/lib/game/types";
 import type { BuzzerMessage, TeamView } from "@/lib/show/messages";
 import { describeMissing } from "@/lib/show/presence";
 import { sounds } from "@/lib/sound";
-import type { Player } from "./BuzzerApp";
 import { BigBuzzer } from "./BigBuzzer";
 
 interface BuzzerScreenProps {
   team: TeamId;
   feed: { message: BuzzerMessage | null; connected: boolean };
-  player: Player;
-  onRename: () => void;
+  deviceId: string;
 }
 
 const NOT_YET_MS = 900;
@@ -27,13 +25,13 @@ function vibrate(pattern: number | number[]) {
   navigator.vibrate?.(pattern);
 }
 
-export function BuzzerScreen({ team, feed, player, onRename }: BuzzerScreenProps) {
+export function BuzzerScreen({ team, feed, deviceId }: BuzzerScreenProps) {
   const [pressedSession, setPressedSession] = useState<number | null>(null);
   const [notYet, setNotYet] = useState(0);
 
   const { message, connected } = feed;
   const view = message?.view ?? null;
-  const mode = phoneMode({ team, deviceId: player.deviceId, message, connected, pressedSession });
+  const mode = phoneMode({ team, deviceId, message, connected, pressedSession });
 
   useBuzzerFeedback(mode, message?.buzzer.session ?? 0);
 
@@ -49,14 +47,14 @@ export function BuzzerScreen({ team, feed, player, onRename }: BuzzerScreenProps
     if (canBuzz(mode)) {
       setPressedSession(message.buzzer.session);
       vibrate(25);
-      void buzzerApi.buzz(team, player.name, player.deviceId);
+      void buzzerApi.buzz(team, deviceId);
     } else if (mode.kind === "closed" || mode.kind === "lobby" || mode.kind === "paused") {
       setNotYet((count) => count + 1);
       vibrate([10, 40, 10]);
     }
   }
 
-  const status = statusText(mode, team, view, player);
+  const status = statusText(mode, team, view);
 
   return (
     <main
@@ -79,13 +77,6 @@ export function BuzzerScreen({ team, feed, player, onRename }: BuzzerScreenProps
         <p className="min-h-[1.5em] text-lg text-cream/75">
           {notYet > 0 ? "Wait for the host to open the buzzers." : status.detail}
         </p>
-        <button
-          type="button"
-          onClick={onRename}
-          className="mt-3 text-sm text-cream/45 underline-offset-2 active:underline"
-        >
-          {player.name ? `Buzzing as ${player.name}` : "Add your name"} · change
-        </button>
       </footer>
     </main>
   );
@@ -117,7 +108,6 @@ function statusText(
   mode: PhoneMode,
   team: TeamId,
   view: TeamView | null,
-  player: Player,
 ): { headline: string; detail: string } {
   const teams = view?.teams;
   const nameOf = (id: TeamId) => teams?.[id].name ?? (id === "a" ? "Team 1" : "Team 2");
@@ -159,40 +149,29 @@ function statusText(
         ? { headline: "You're playing!", detail: "Your family has the board." }
         : { headline: `${rival} are playing`, detail: "Think of answers in case you can steal!" };
     }
-    case "faceoffDecided":
-      return mode.winner === team
-        ? { headline: "You won the face-off!", detail: "Play or pass? Tell the host." }
-        : {
-            headline: `${nameOf(mode.winner)} won the face-off`,
-            detail: "Will they play or pass?",
-          };
-    case "answering":
-      return mode.team === team
-        ? { headline: "Your turn to answer!", detail: "Beat their answer to win the face-off." }
-        : {
-            headline: `${nameOf(mode.team)} answering`,
-            detail: "They need a higher answer than yours.",
-          };
     case "closed":
       return { headline: "Get ready…", detail: "Tap the moment the host opens the buzzers." };
     case "open":
-      return { headline: "Buzz in now!", detail: "First family to tap answers first." };
+      return { headline: "Buzz in now!", detail: "First family to tap plays the board." };
     case "pressed":
       return { headline: "Buzzed!", detail: "Checking who was first…" };
     case "won": {
       const time = formatSeconds(mode.buzz.afterMs);
-      if (mode.byThisPhone) {
-        return { headline: "You're first!", detail: `Rang in at ${time}. Answer now!` };
-      }
-      const who = mode.buzz.name && mode.buzz.name !== player.name ? mode.buzz.name : "A teammate";
-      return { headline: "Your family's first!", detail: `${who} rang in at ${time}.` };
+      return mode.byThisPhone
+        ? { headline: "You're first!", detail: `Rang in at ${time}. Your family has the board!` }
+        : {
+            headline: "Your family's first!",
+            detail: `A teammate rang in at ${time}. You have the board!`,
+          };
     }
     case "lost": {
       const rival = nameOf(otherTeam(team));
       const behind = mode.ours && formatSeconds(mode.ours.afterMs - mode.winner.afterMs);
       return {
         headline: `${rival} were faster`,
-        detail: behind ? `Only ${behind} behind. So close!` : "Get ready for the next one.",
+        detail: behind
+          ? `Only ${behind} behind. Think of answers in case you can steal!`
+          : "Think of answers in case you can steal!",
       };
     }
   }

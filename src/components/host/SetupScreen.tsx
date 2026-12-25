@@ -15,7 +15,7 @@ import { TEAM_COLORS } from "@/components/stage/teamColors";
 const ROUND_OPTIONS = Array.from({ length: MAX_ROUNDS - MIN_ROUNDS + 1 }, (_, i) => MIN_ROUNDS + i);
 
 const HOW_TO_PLAY = [
-  "Face-off: one player from each family buzzes in. Reveal what they say, then hand control to the family that won it.",
+  "Face-off: open the buzzers. The first family to ring in on their phone plays the board.",
   "That family keeps guessing. Click a tile (or press 1–8) for a correct answer, or ✕ (X) for a wrong one.",
   "Three strikes and the other family gets one chance to steal every point on the board.",
   "Later rounds are worth double and triple points. Highest score wins!",

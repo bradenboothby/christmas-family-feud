@@ -18,6 +18,5 @@ async function send(body: object): Promise<BuzzerState | null> {
 export const buzzerApi = {
   open: () => send({ action: "open" }),
   close: () => send({ action: "close" }),
-  buzz: (team: TeamId, name: string | null, deviceId: string) =>
-    send({ action: "buzz", team, name, deviceId }),
+  buzz: (team: TeamId, deviceId: string) => send({ action: "buzz", team, deviceId }),
 };

@@ -10,12 +10,8 @@ export type PhoneMode =
   | { kind: "paused"; missing: BuzzerMessage["pause"]["missing"] }
   | { kind: "lightning" }
   | { kind: "gameOver"; winner: TeamId | null }
-  /** After the face-off: a family is playing the board, stealing, or the round is over. */
+  /** A family is playing the board, stealing, or the round is over. */
   | { kind: "board"; stage: "play" | "steal" | "complete"; controlling: TeamId | null }
-  /** The face-off is decided; the winner chooses to play or pass. */
-  | { kind: "faceoffDecided"; winner: TeamId }
-  /** The first family missed or didn't find #1, so the other family answers. */
-  | { kind: "answering"; team: TeamId }
   | { kind: "closed" }
   | { kind: "open" }
   | { kind: "pressed" }
@@ -60,25 +56,33 @@ export function phoneMode({
       break;
   }
 
-  if (view.stage && view.stage !== "faceoff") {
-    return { kind: "board", stage: view.stage, controlling: view.controllingTeam };
-  }
-  if (view.faceoffWinner) return { kind: "faceoffDecided", winner: view.faceoffWinner };
+  const stage = view.stage ?? "faceoff";
+  const board = (s: "play" | "steal" | "complete"): PhoneMode => ({
+    kind: "board",
+    stage: s,
+    controlling: view.controllingTeam,
+  });
 
-  if (buzzer.status === "closed") return { kind: "closed" };
+  // Steals and the end of a round matter more than who buzzed.
+  if (stage === "steal" || stage === "complete") return board(stage);
+
+  // The buzz stays up while that family plays the board.
+  if (buzzer.status === "locked") {
+    const [winner] = buzzer.buzzes;
+    if (winner.team === team) {
+      return { kind: "won", buzz: winner, byThisPhone: winner.deviceId === deviceId };
+    }
+    const ours = buzzer.buzzes.find((buzz) => buzz.team === team) ?? null;
+    return { kind: "lost", winner, ours };
+  }
+
+  // The host chose who plays without the buzzers.
+  if (stage === "play") return board("play");
+
   if (buzzer.status === "open") {
     return { kind: pressedSession === buzzer.session ? "pressed" : "open" };
   }
-
-  const [winner] = buzzer.buzzes;
-  if (view.faceoffTurn && view.faceoffTurn !== winner.team) {
-    return { kind: "answering", team: view.faceoffTurn };
-  }
-  if (winner.team === team) {
-    return { kind: "won", buzz: winner, byThisPhone: winner.deviceId === deviceId };
-  }
-  const ours = buzzer.buzzes.find((buzz) => buzz.team === team) ?? null;
-  return { kind: "lost", winner, ours };
+  return { kind: "closed" };
 }
 
 /** Whether a tap should do anything other than a "not yet" shake. */

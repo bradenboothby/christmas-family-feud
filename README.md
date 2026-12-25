@@ -27,8 +27,7 @@ Open [http://localhost:3000](http://localhost:3000) and pick a screen.
    it to the TV.
 2. Open `/host` on your laptop or iPad, using the Mac's address (e.g.
    `http://192.168.0.212:3000/host`).
-3. Each family scans its QR code on the TV (or opens `/t1` / `/t2`), types a name and taps
-   **Get my buzzer**. The setup screen shows a checklist of who's ready.
+3. Each family scans its QR code on the TV (or opens `/t1` / `/t2`), and taps **Join**. The setup screen shows a checklist of who's ready.
 
 ### Demo mode
 
@@ -41,11 +40,9 @@ behind a spoiler button when no game is running.
 ### Buzzing in
 
 At the start of each round, press **Open buzzers** (or Space) on the host. Every buzzer phone lights up and
-chimes; the first family to tap rings in. The TV flashes their name (and the player's, if they
-gave one) with their reaction time, and shows how far behind the other family was. The family that rang in
-answers first, and the TV, podiums and phones follow the face-off from there ("Your turn to
-answer!", "Won the face-off: play or pass?"). **Open again** restarts after a false start. Buzzers
-close on their own once a family takes the board. The server decides who was first, by the order the taps reach it.
+chimes; the first family to tap rings in. The TV flashes the family's name with their reaction time, and shows how far behind the other
+family was. That family plays the board straight away. After a false start, press **Undo** and open the
+buzzers again. The server decides who was first, by the order the taps reach it.
 
 ### All four screens, or the game pauses
 
@@ -69,10 +66,8 @@ state, never the survey answers. Sound effects and the lightning clock play on t
 ## How a game works
 
 1. **Setup**: name the two families, choose 3–10 rounds, and decide whether to play the Lightning Round.
-2. **Face-off**: open the buzzers and the first family to ring in answers first. If they find the #1
-   answer they win the face-off; otherwise the other family answers, and the higher-ranked answer
-   wins. If both miss, open the buzzers again. The winner then chooses to **play or pass**.
-   (No phones? Just pick who plays.) Face-off answers go into the bank.
+2. **Face-off**: open the buzzers. The first family to ring in plays the board. (No phones? Just
+   pick who plays.)
 3. **Play**: the controlling family keeps guessing. Every correct answer adds to the bank. If they
    clear the board, they win the bank.
 4. **Steal**: after 3 strikes, the other family gets one guess. If it's right they take the whole

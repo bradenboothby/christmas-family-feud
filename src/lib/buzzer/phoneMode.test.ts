@@ -8,8 +8,6 @@ const view: TeamView = {
   teams: { a: { name: "The Elves", score: 10 }, b: { name: "The Reindeer", score: 40 } },
   controllingTeam: null,
   stage: "faceoff",
-  faceoffTurn: null,
-  faceoffWinner: null,
 };
 
 function message(buzzer: Partial<BuzzerState>, overrides: Partial<BuzzerMessage> = {}) {
@@ -24,8 +22,8 @@ function message(buzzer: Partial<BuzzerState>, overrides: Partial<BuzzerMessage>
 }
 
 const base = { team: "a", deviceId: "me", connected: true, pressedSession: null } as const;
-const elfBuzz = { team: "a", name: "Grandma", deviceId: "me", afterMs: 400 } as const;
-const reindeerBuzz = { team: "b", name: null, deviceId: "them", afterMs: 350 } as const;
+const elfBuzz = { team: "a", deviceId: "me", afterMs: 400 } as const;
+const reindeerBuzz = { team: "b", deviceId: "them", afterMs: 350 } as const;
 
 describe("phone mode", () => {
   it("reports connection problems and a missing host", () => {
@@ -72,21 +70,24 @@ describe("phone mode", () => {
     });
   });
 
-  it("follows the face-off after the buzz", () => {
-    const locked: Partial<BuzzerState> = { status: "locked", buzzes: [reindeerBuzz] };
-    const passed = message(locked, { view: { ...view, faceoffTurn: "a" } });
-    expect(phoneMode({ ...base, message: passed })).toEqual({ kind: "answering", team: "a" });
+  it("keeps showing the buzz while that family plays, until a steal", () => {
+    const locked: Partial<BuzzerState> = { status: "locked", buzzes: [elfBuzz] };
+    const playing = message(locked, { view: { ...view, stage: "play", controllingTeam: "a" } });
+    expect(phoneMode({ ...base, message: playing }).kind).toBe("won");
 
-    const decided = message(locked, { view: { ...view, faceoffWinner: "a" } });
-    expect(phoneMode({ ...base, message: decided })).toEqual({
-      kind: "faceoffDecided",
-      winner: "a",
-    });
-
-    const playing = message({}, { view: { ...view, stage: "steal", controllingTeam: "b" } });
-    expect(phoneMode({ ...base, message: playing })).toEqual({
+    const steal = message(locked, { view: { ...view, stage: "steal", controllingTeam: "a" } });
+    expect(phoneMode({ ...base, deviceId: "x", team: "b", message: steal })).toEqual({
       kind: "board",
       stage: "steal",
+      controlling: "a",
+    });
+  });
+
+  it("shows who's playing when the host picked without buzzers", () => {
+    const playing = message({}, { view: { ...view, stage: "play", controllingTeam: "b" } });
+    expect(phoneMode({ ...base, message: playing })).toEqual({
+      kind: "board",
+      stage: "play",
       controlling: "b",
     });
   });

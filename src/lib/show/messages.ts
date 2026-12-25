@@ -23,9 +23,6 @@ export interface TeamView {
   controllingTeam: TeamId | null;
   /** During a main round: face-off, play, steal or complete. */
   stage: RoundStage | null;
-  /** In a buzzer face-off: the family answering now, and the winner once decided. */
-  faceoffTurn: TeamId | null;
-  faceoffWinner: TeamId | null;
 }
 
 /** Sent to buzzer phones. */
@@ -43,7 +40,6 @@ export function teamViewOf(show: ShowState | null): TeamView | null {
   if (!show) return null;
   const { phase, teams, round } = show.game;
   const inRound = phase === "round" && round;
-  const faceoff = inRound && round.stage === "faceoff" ? round.faceoff : null;
   return {
     phase,
     teams: {
@@ -52,7 +48,5 @@ export function teamViewOf(show: ShowState | null): TeamView | null {
     },
     controllingTeam: inRound ? round.controllingTeam : null,
     stage: inRound ? round.stage : null,
-    faceoffTurn: faceoff && !faceoff.winner ? faceoff.turn : null,
-    faceoffWinner: faceoff?.winner ?? null,
   };
 }

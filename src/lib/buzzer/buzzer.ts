@@ -9,8 +9,6 @@ export type BuzzerStatus = "closed" | "open" | "locked";
 
 export interface Buzz {
   team: TeamId;
-  /** Optional player name entered on the phone. */
-  name: string | null;
   /** Random id of the phone that buzzed, so it can tell it was the one. */
   deviceId: string;
   /** Reaction time: milliseconds from the buzzers opening to this buzz. */
@@ -33,7 +31,6 @@ export interface BuzzerMachine {
 
 /** How long after the winner a slower team's buzz is still recorded ("+0.12s"). */
 export const LATE_BUZZ_WINDOW_MS = 3_000;
-export const MAX_NAME_LENGTH = 20;
 
 export const initialBuzzer: BuzzerMachine = {
   state: { status: "closed", session: 0, buzzes: [] },
@@ -54,7 +51,6 @@ export function closeBuzzers(machine: BuzzerMachine): BuzzerMachine {
 
 export interface BuzzInput {
   team: TeamId;
-  name: string | null;
   deviceId: string;
 }
 
@@ -68,13 +64,8 @@ export function recordBuzz(machine: BuzzerMachine, input: BuzzInput, now: number
     return machine;
   }
 
-  const buzz: Buzz = { ...input, name: cleanName(input.name), afterMs };
+  const buzz: Buzz = { team: input.team, deviceId: input.deviceId, afterMs };
   return { state: { ...state, status: "locked", buzzes: [...state.buzzes, buzz] }, openedAt };
-}
-
-export function cleanName(name: string | null): string | null {
-  const cleaned = name?.replace(/\s+/g, " ").trim().slice(0, MAX_NAME_LENGTH);
-  return cleaned || null;
 }
 
 /** "0.42s" */

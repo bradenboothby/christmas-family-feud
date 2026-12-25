@@ -17,7 +17,6 @@ import { historyReducer, initialHistory } from "@/lib/game/history";
 import { LIGHTNING_SECONDS } from "@/lib/game/rules";
 import type { GameAction, GameState, LightningPlayer } from "@/lib/game/types";
 import type { BuzzerState } from "@/lib/buzzer/buzzer";
-import { buzzerApi } from "@/lib/buzzer/client";
 import { NO_CONNECTIONS, type Connections, type PauseState } from "@/lib/show/presence";
 import { createTimer, pauseTimer, resetTimer, startTimer, type TimerState } from "@/lib/show/timer";
 import type { ShowState } from "@/lib/show/types";
@@ -170,25 +169,15 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [timer, timerControls, heldForTyping],
   );
 
-  // A buzz-in starts the face-off: the family that rang in first answers first.
+  // Whoever rings in first plays the board. (Undo hands the face-off back if it was a false start.)
   const lockedSession = buzzer.status === "locked" ? buzzer.session : null;
   const firstToBuzz = buzzer.buzzes[0]?.team ?? null;
   const handledBuzz = useRef<number | null>(null);
   useEffect(() => {
     if (lockedSession === null || !firstToBuzz || handledBuzz.current === lockedSession) return;
     handledBuzz.current = lockedSession;
-    dispatchHistory({ type: "FACEOFF_BUZZ", team: firstToBuzz });
+    dispatchHistory({ type: "SET_CONTROL", team: firstToBuzz });
   }, [lockedSession, firstToBuzz]);
-
-  // Both families missed: clear the buzzers so the host can open them again.
-  const round = present.phase === "round" ? present.round : null;
-  const faceoffRunning = round?.stage === "faceoff" && !!round.faceoff;
-  const wasFaceoffRunning = useRef(faceoffRunning);
-  useEffect(() => {
-    const stillInFaceoff = round?.stage === "faceoff";
-    if (wasFaceoffRunning.current && !faceoffRunning && stillInFaceoff) void buzzerApi.close();
-    wasFaceoffRunning.current = faceoffRunning;
-  }, [faceoffRunning, round?.stage]);
 
   // The lightning clock stops while the game is paused.
   const timerRunning = timer?.runningSince != null;

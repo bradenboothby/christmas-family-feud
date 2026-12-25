@@ -1,8 +1,7 @@
-import { MAX_NAME_LENGTH } from "@/lib/buzzer/buzzer";
 import { runBuzzerCommand, type BuzzerCommand } from "@/lib/show/store";
 
 /**
- * `{ action: "open" | "close" }` from the host, `{ action: "buzz", team, name, deviceId }`
+ * `{ action: "open" | "close" }` from the host, `{ action: "buzz", team, deviceId }`
  * from a team's phone. Answers with the resulting buzzer state.
  */
 export async function POST(request: Request) {
@@ -17,9 +16,8 @@ function parseCommand(value: unknown): BuzzerCommand | null {
   if (body.action === "open" || body.action === "close") return { action: body.action };
   if (body.action !== "buzz") return null;
 
-  const { team, name, deviceId } = body;
+  const { team, deviceId } = body;
   if (team !== "a" && team !== "b") return null;
   if (typeof deviceId !== "string" || deviceId.length === 0 || deviceId.length > 64) return null;
-  const cleanName = typeof name === "string" ? name.slice(0, MAX_NAME_LENGTH * 2) : null;
-  return { action: "buzz", team, name: cleanName, deviceId };
+  return { action: "buzz", team, deviceId };
 }

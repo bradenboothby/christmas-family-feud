@@ -3,7 +3,6 @@ import { isGameState } from "@/lib/game/validation";
 
 const GAME_KEY = "merry-survey:game:v1";
 const SOUND_KEY = "merry-survey:sound:v1";
-const PLAYER_NAME_KEY = "merry-survey:player-name:v1";
 const DEVICE_ID_KEY = "merry-survey:device-id:v1";
 
 function read(key: string): string | null {
@@ -43,15 +42,6 @@ export function loadSoundEnabled(): boolean {
 
 export function saveSoundEnabled(enabled: boolean): void {
   write(SOUND_KEY, enabled ? "on" : "off");
-}
-
-/** Buzzer phones: the player's name, remembered between visits. */
-export function loadPlayerName(): string {
-  return read(PLAYER_NAME_KEY) ?? "";
-}
-
-export function savePlayerName(name: string): void {
-  write(PLAYER_NAME_KEY, name);
 }
 
 /** A random id for this phone, so it can tell its own buzz apart from a teammate's. */

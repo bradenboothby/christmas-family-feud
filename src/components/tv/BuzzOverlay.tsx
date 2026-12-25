@@ -46,7 +46,6 @@ export function BuzzOverlay({
         <span className="font-display text-6xl text-cream sm:text-8xl">
           {teams[winner.team].name}
         </span>
-        {winner.name && <span className="font-display text-4xl text-bulb-300">{winner.name}</span>}
         <span className="font-display text-3xl text-cream/80 tabular-nums">
           {formatSeconds(winner.afterMs)}
         </span>

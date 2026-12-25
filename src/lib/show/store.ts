@@ -80,7 +80,7 @@ export function publishShow(show: ShowState): void {
   const json = JSON.stringify(show);
   if (json === store.showJson) return;
 
-  // Buzzers are for face-offs: a new round, or a family taking the board, ends the session.
+  // A new round (or leaving the rounds) ends the buzzer session.
   if (stageKey(show) !== (store.show && stageKey(store.show))) {
     store.buzzer = closeBuzzers(store.buzzer);
   }
@@ -106,8 +106,8 @@ export function runBuzzerCommand(command: BuzzerCommand, now: number): BuzzerSta
       store.buzzer = closeBuzzers(before);
       break;
     case "buzz": {
-      const { team, name, deviceId } = command;
-      if (!paused) store.buzzer = recordBuzz(before, { team, name, deviceId }, now);
+      const { team, deviceId } = command;
+      if (!paused) store.buzzer = recordBuzz(before, { team, deviceId }, now);
       break;
     }
   }
@@ -149,5 +149,5 @@ function countConnections(): Connections {
 
 function stageKey(show: ShowState): string {
   const { phase, round } = show.game;
-  return phase === "round" ? `round:${round?.index}:${round?.stage}` : phase;
+  return phase === "round" ? `round:${round?.index}` : phase;
 }

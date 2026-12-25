@@ -1,4 +1,3 @@
-import { recordPick, startFaceoff } from "./faceoff";
 import {
   LIGHTNING_QUESTION_COUNT,
   MAX_STRIKES,
@@ -45,8 +44,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return revealAnswer(state, action.answerIndex);
     case "STRIKE":
       return strike(state);
-    case "FACEOFF_BUZZ":
-      return faceoffBuzz(state, action.team);
     case "SET_CONTROL":
       return setControl(state, action.team);
     case "NEXT_ROUND":
@@ -109,7 +106,6 @@ function beginRound(state: GameState, index: number): GameState {
     controllingTeam: null,
     winner: null,
     strikeFlash: null,
-    faceoff: null,
   };
   return { ...state, phase: "round", round };
 }
@@ -130,12 +126,6 @@ function revealAnswer(state: GameState, answerIndex: number): GameState {
   const points = state.surveys[round.index].answers[answerIndex].points * round.multiplier;
   const updated = withRound(state, { ...round, revealed, bank: round.bank + points });
 
-  if (round.stage === "faceoff" && round.faceoff) {
-    return withRound(updated, {
-      ...updated.round!,
-      faceoff: recordPick(round.faceoff, answerIndex),
-    });
-  }
   if (round.stage === "steal" && round.controllingTeam) {
     return awardBank(updated, otherTeam(round.controllingTeam));
   }
@@ -152,11 +142,8 @@ function strike(state: GameState): GameState {
   const flashId = (round.strikeFlash?.id ?? 0) + 1;
 
   switch (round.stage) {
-    case "faceoff": {
-      // With a buzzer face-off running, a wrong answer counts as that family's miss.
-      const faceoff = round.faceoff ? recordPick(round.faceoff, null) : null;
-      return withRound(state, { ...round, faceoff, strikeFlash: { id: flashId, count: 1 } });
-    }
+    case "faceoff":
+      return withRound(state, { ...round, strikeFlash: { id: flashId, count: 1 } });
 
     case "play": {
       const strikes = round.strikes + 1;
@@ -174,16 +161,6 @@ function strike(state: GameState): GameState {
       return round.controllingTeam ? awardBank(missed, round.controllingTeam) : missed;
     }
   }
-}
-
-function faceoffBuzz(state: GameState, team: TeamId): GameState {
-  const { round } = state;
-  if (state.phase !== "round" || !round || round.stage !== "faceoff") return state;
-  // Once anyone has answered, a new buzz doesn't restart the face-off.
-  const current = round.faceoff;
-  if (current && (current.winner || Object.keys(current.picks).length > 0)) return state;
-  if (current?.first === team) return state;
-  return withRound(state, { ...round, faceoff: startFaceoff(team) });
 }
 
 function setControl(state: GameState, team: TeamId): GameState {

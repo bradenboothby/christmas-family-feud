@@ -39,8 +39,8 @@ function connectEveryone() {
   };
 }
 
-const grandma = { team: "a", name: "Grandma", deviceId: "p1" } as const;
-const rudy = { team: "b", name: "Rudy", deviceId: "p2" } as const;
+const grandma = { team: "a", deviceId: "p1" } as const;
+const rudy = { team: "b", deviceId: "p2" } as const;
 
 describe("show store", () => {
   beforeEach(() => {
@@ -72,17 +72,18 @@ describe("show store", () => {
     expect(snapshot().buzzer.status).toBe("closed");
   });
 
-  it("closes the buzzers once a family takes the board", () => {
+  it("keeps the buzz on screen while that family plays, but won't reopen until the next face-off", () => {
     connectEveryone();
     publishShow(showIn("round"));
     runBuzzerCommand({ action: "open" }, 0);
+    runBuzzerCommand({ action: "buzz", ...grandma }, 200);
     const playing = showIn("round");
     publishShow({
       ...playing,
       game: { ...playing.game, round: { ...playing.game.round!, stage: "play" } },
     });
-    expect(snapshot().buzzer.status).toBe("closed");
-    expect(runBuzzerCommand({ action: "open" }, 0).status).toBe("closed");
+    expect(snapshot().buzzer.status).toBe("locked");
+    expect(runBuzzerCommand({ action: "open" }, 0).status).toBe("locked");
   });
 
   it("pauses when a screen drops for longer than the grace period", () => {

@@ -20,8 +20,6 @@ const LABELS: Record<PhoneMode["kind"], string> = {
   lightning: "⚡",
   gameOver: "🏆",
   board: "★",
-  faceoffDecided: "🏁",
-  answering: "🎤",
   closed: "WAIT",
   open: "BUZZ!",
   pressed: "✓",

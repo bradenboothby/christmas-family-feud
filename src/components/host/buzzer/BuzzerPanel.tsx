@@ -7,7 +7,7 @@ import { formatSeconds } from "@/lib/buzzer/buzzer";
 import { otherTeam } from "@/lib/game/rules";
 import { useGame } from "../GameProvider";
 
-/** Open the phone buzzers for a face-off and see who rang in first (they answer first). */
+/** Open the phone buzzers for a face-off. Whoever rings in first plays the board. */
 export function BuzzerPanel() {
   const { state, buzzer, showJoinCodes, setShowJoinCodes } = useGame();
   const { teams } = state;
@@ -44,7 +44,6 @@ export function BuzzerPanel() {
               className={`animate-pop-in flex items-center gap-2 rounded-xl bg-gradient-to-b px-4 py-1.5 font-extrabold text-cream ring-2 ring-bulb-400 ${TEAM_COLORS[winner.team].podium}`}
             >
               {teams[winner.team].name}
-              {winner.name && <span className="text-bulb-300">· {winner.name}</span>}
               <span className="tabular-nums text-cream/80">{formatSeconds(winner.afterMs)}</span>
             </span>
             {runnerUp && (
