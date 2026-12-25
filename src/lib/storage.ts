@@ -1,4 +1,5 @@
 import type { GameState } from "@/lib/game/types";
+import { isGameState } from "@/lib/game/validation";
 
 const GAME_KEY = "merry-survey:game:v1";
 const SOUND_KEY = "merry-survey:sound:v1";
@@ -19,23 +20,8 @@ function write(key: string, value: string): void {
   }
 }
 
-function isGameState(value: unknown): value is GameState {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as Partial<GameState>;
-  return (
-    typeof candidate.phase === "string" &&
-    typeof candidate.teams === "object" &&
-    Array.isArray(candidate.surveys) &&
-    typeof candidate.settings === "object"
-  );
-}
-
-/** Raw saved game JSON. A stable string, so it works as a `useSyncExternalStore` snapshot. */
-export function readSavedGameJson(): string | null {
-  return read(GAME_KEY);
-}
-
-export function parseSavedGame(raw: string | null): GameState | null {
+export function loadGame(): GameState | null {
+  const raw = read(GAME_KEY);
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -43,19 +29,6 @@ export function parseSavedGame(raw: string | null): GameState | null {
   } catch {
     return null;
   }
-}
-
-export function loadGame(): GameState | null {
-  return parseSavedGame(readSavedGameJson());
-}
-
-/** Notifies when another tab (e.g. the game screen) saves the game. */
-export function subscribeToSavedGame(onChange: () => void): () => void {
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === GAME_KEY || event.key === null) onChange();
-  };
-  window.addEventListener("storage", handleStorage);
-  return () => window.removeEventListener("storage", handleStorage);
 }
 
 export function saveGame(state: GameState): void {

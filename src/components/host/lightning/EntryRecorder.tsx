@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { displayAnswer, findMatchingAnswer } from "@/lib/game/matching";
 import type { Survey } from "@/lib/game/types";
+import { AnswerPicker } from "./AnswerPicker";
 
 interface EntryRecorderProps {
   survey: Survey;
@@ -73,30 +74,30 @@ export function EntryRecorder({
         <button
           type="button"
           onClick={() => setShowAnswers((s) => !s)}
-          className="text-sm text-cream/60 underline-offset-2 hover:underline"
+          className="text-sm font-semibold text-bulb-300 underline-offset-2 hover:underline"
         >
-          {showAnswers
-            ? "Hide survey answers"
-            : "Pick the match by hand (host only — shows answers)"}
+          {showAnswers ? "Hide survey answers" : "✋ Choose the match yourself (shows answers)"}
         </button>
         {showAnswers && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {survey.answers.map((answer, i) => (
-              <Button
-                key={answer.text}
-                size="sm"
-                variant="ghost"
-                disabled={i === takenAnswerIndex}
-                onClick={() => record(i, displayAnswer(answer.text))}
-              >
-                {answer.text} · {answer.points}
-              </Button>
-            ))}
-            <Button size="sm" variant="danger" onClick={() => record(null, "No match")}>
-              No match · 0
-            </Button>
+          <div className="mt-2">
+            <AnswerPicker
+              survey={survey}
+              takenAnswerIndex={takenAnswerIndex}
+              onPick={(answerIndex) =>
+                record(
+                  answerIndex,
+                  answerIndex === null
+                    ? "No match"
+                    : displayAnswer(survey.answers[answerIndex].text),
+                )
+              }
+            />
           </div>
         )}
+        <p className="mt-2 text-xs text-cream/50">
+          Lock in guesses the match from what you type. If it guesses wrong, use ✎ on the board to
+          fix it.
+        </p>
       </div>
     </div>
   );

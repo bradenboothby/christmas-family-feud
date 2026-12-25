@@ -10,6 +10,7 @@ import type {
   GameAction,
   GameSettings,
   GameState,
+  LightningPlayer,
   LightningState,
   RoundState,
   TeamId,
@@ -50,6 +51,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return addPoints(state, action.team, action.delta);
     case "LIGHTNING_RECORD":
       return updateLightning(state, (lightning) => recordLightningEntry(lightning, action));
+    case "LIGHTNING_SET_MATCH":
+      return updateLightning(state, (lightning) => setLightningMatch(lightning, action));
     case "LIGHTNING_REVEAL":
       return updateLightning(state, (lightning) =>
         revealLightningEntry(lightning, action.player, action.questionIndex),
@@ -231,19 +234,57 @@ function recordLightningEntry(
   const { player, questionIndex, response, answerIndex } = action;
   const survey = lightning.surveys[questionIndex];
   if (!survey || player !== lightning.activePlayer) return lightning;
+  if (!isValidMatch(lightning, player, questionIndex, answerIndex)) return lightning;
 
-  const points = answerIndex === null ? 0 : (survey.answers[answerIndex]?.points ?? 0);
   return setLightningEntry(lightning, player, questionIndex, {
     response: response.trim() || "—",
     answerIndex,
-    points,
+    points: pointsFor(lightning, questionIndex, answerIndex),
     revealed: false,
   });
 }
 
+function setLightningMatch(
+  lightning: LightningState,
+  action: Extract<GameAction, { type: "LIGHTNING_SET_MATCH" }>,
+): LightningState {
+  const { player, questionIndex, answerIndex } = action;
+  const entry = lightning.entries[player][questionIndex];
+  if (!entry || entry.answerIndex === answerIndex) return lightning;
+  if (!isValidMatch(lightning, player, questionIndex, answerIndex)) return lightning;
+
+  return setLightningEntry(lightning, player, questionIndex, {
+    ...entry,
+    answerIndex,
+    points: pointsFor(lightning, questionIndex, answerIndex),
+  });
+}
+
+/** An answer must exist on the board, and the two players can't share one. */
+function isValidMatch(
+  lightning: LightningState,
+  player: LightningPlayer,
+  questionIndex: number,
+  answerIndex: number | null,
+): boolean {
+  if (answerIndex === null) return true;
+  if (!lightning.surveys[questionIndex]?.answers[answerIndex]) return false;
+  const otherPlayer: LightningPlayer = player === 0 ? 1 : 0;
+  return lightning.entries[otherPlayer][questionIndex]?.answerIndex !== answerIndex;
+}
+
+function pointsFor(
+  lightning: LightningState,
+  questionIndex: number,
+  answerIndex: number | null,
+): number {
+  if (answerIndex === null) return 0;
+  return lightning.surveys[questionIndex]?.answers[answerIndex]?.points ?? 0;
+}
+
 function revealLightningEntry(
   lightning: LightningState,
-  player: 0 | 1,
+  player: LightningPlayer,
   questionIndex: number,
 ): LightningState {
   const entry = lightning.entries[player][questionIndex];
@@ -253,7 +294,7 @@ function revealLightningEntry(
 
 function setLightningEntry(
   lightning: LightningState,
-  player: 0 | 1,
+  player: LightningPlayer,
   questionIndex: number,
   entry: LightningState["entries"][0][number],
 ): LightningState {

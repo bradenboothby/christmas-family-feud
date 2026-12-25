@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import { HostSheet } from "@/components/host/HostSheet";
+import { GameProvider } from "@/components/host/GameProvider";
+import { HostApp } from "@/components/host/HostApp";
 
 export const metadata: Metadata = {
-  title: "Host Answer Sheet · The Merry Survey",
+  title: "Host Controls · The Merry Survey",
   robots: { index: false },
 };
 
 export default function HostPage() {
-  return <HostSheet />;
+  return (
+    <GameProvider>
+      <HostApp />
+    </GameProvider>
+  );
 }

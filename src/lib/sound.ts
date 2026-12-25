@@ -20,6 +20,14 @@ function getContext(): AudioContext | null {
   return context;
 }
 
+/**
+ * Browsers only allow audio after a user gesture. Call this from a click so the
+ * TV window can play sounds that are triggered later by the host.
+ */
+export function unlockAudio(): void {
+  getContext();
+}
+
 function playNotes(notes: Note[]): void {
   const ctx = getContext();
   if (!ctx) return;

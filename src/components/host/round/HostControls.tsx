@@ -7,7 +7,7 @@ import {
   type Team,
   type TeamId,
 } from "@/lib/game/types";
-import { StrikeIndicator } from "./StrikeOverlay";
+import { StrikeIndicator } from "@/components/stage/StrikeOverlay";
 
 interface HostControlsProps {
   round: RoundState;

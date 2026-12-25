@@ -8,7 +8,7 @@ import { RoundScreen } from "./round/RoundScreen";
 import { SetupScreen } from "./SetupScreen";
 import { TopBar } from "./TopBar";
 
-export function Game() {
+export function HostApp() {
   const { state, hydrated } = useGame();
 
   return (

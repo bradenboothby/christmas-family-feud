@@ -154,6 +154,63 @@ describe("lightning round", () => {
     expect(lightningTotal(state.lightning!)).toBeGreaterThanOrEqual(LIGHTNING_TARGET);
   });
 
+  describe("fixing a match", () => {
+    const record = (player: LightningPlayer, answerIndex: number | null): GameAction => ({
+      type: "LIGHTNING_RECORD",
+      player,
+      questionIndex: 0,
+      response: "close enough",
+      answerIndex,
+    });
+    const setMatch = (player: LightningPlayer, answerIndex: number | null): GameAction => ({
+      type: "LIGHTNING_SET_MATCH",
+      player,
+      questionIndex: 0,
+      answerIndex,
+    });
+    const entry = (state: GameState, player: LightningPlayer) =>
+      state.lightning!.entries[player][0];
+
+    it("re-scores a recorded response, even after it has been revealed", () => {
+      let state = run(finishMainRounds(), record(0, null), {
+        type: "LIGHTNING_REVEAL",
+        player: 0,
+        questionIndex: 0,
+      });
+      expect(lightningTotal(state.lightning!)).toBe(0);
+
+      state = run(state, setMatch(0, 1));
+      expect(entry(state, 0)).toEqual({
+        response: "close enough",
+        answerIndex: 1,
+        points: 50,
+        revealed: true,
+      });
+      expect(lightningTotal(state.lightning!)).toBe(50);
+    });
+
+    it("can change a match back to no match", () => {
+      const state = run(finishMainRounds(), record(0, 0), setMatch(0, null));
+      expect(entry(state, 0)).toMatchObject({ answerIndex: null, points: 0 });
+    });
+
+    it("won't let the two players share an answer", () => {
+      let state = run(finishMainRounds(), record(0, 0), { type: "LIGHTNING_NEXT_PLAYER" });
+
+      const duplicate = run(state, record(1, 0));
+      expect(entry(duplicate, 1)).toBeNull();
+
+      state = run(state, record(1, 1));
+      expect(run(state, setMatch(1, 0))).toBe(state);
+      expect(run(state, setMatch(0, 1))).toBe(state);
+    });
+
+    it("ignores fixes for questions that haven't been answered", () => {
+      const state = finishMainRounds();
+      expect(run(state, setMatch(0, 0))).toBe(state);
+    });
+  });
+
   it("ignores entries recorded for the inactive player", () => {
     const state = finishMainRounds();
     const next = gameReducer(state, {

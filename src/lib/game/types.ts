@@ -102,6 +102,13 @@ export type GameAction =
       answerIndex: number | null;
     }
   | { type: "LIGHTNING_REVEAL"; player: LightningPlayer; questionIndex: number }
+  | {
+      /** Host correction: point an already-recorded response at a different answer. */
+      type: "LIGHTNING_SET_MATCH";
+      player: LightningPlayer;
+      questionIndex: number;
+      answerIndex: number | null;
+    }
   | { type: "LIGHTNING_NEXT_PLAYER" }
   | { type: "FINISH_GAME" }
   | { type: "RESET" };

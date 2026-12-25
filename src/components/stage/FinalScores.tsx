@@ -1,23 +1,19 @@
-"use client";
-
-import { Button } from "@/components/ui/Button";
 import { LIGHTNING_TARGET, leadingTeam, lightningTotal } from "@/lib/game/rules";
-import { TEAM_IDS, type LightningState } from "@/lib/game/types";
-import { useGame } from "./GameProvider";
+import { TEAM_IDS, type GameState, type LightningState } from "@/lib/game/types";
 import { TEAM_COLORS } from "./teamColors";
 
-export function GameOverScreen() {
-  const { state, dispatch } = useGame();
-  const winner = leadingTeam(state.teams);
+/** The end-of-show screen: winner, final scores and the lightning result. */
+export function FinalScores({ game }: { game: GameState }) {
+  const winner = leadingTeam(game.teams);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-8 py-10 text-center">
+    <div className="flex flex-col items-center gap-8 text-center">
       <div className="animate-pop-in space-y-2">
         <p className="text-6xl" aria-hidden>
           🎄🏆🎁
         </p>
         <h2 className="font-display text-5xl font-bold text-bulb-400 drop-shadow sm:text-7xl">
-          {winner ? `${state.teams[winner].name} win!` : "It's a tie!"}
+          {winner ? `${game.teams[winner].name} win!` : "It's a tie!"}
         </h2>
         <p className="text-xl text-cream/80">Merry Christmas, and thanks for playing!</p>
       </div>
@@ -33,20 +29,16 @@ export function GameOverScreen() {
             }`}
           >
             <p className="text-lg font-extrabold tracking-wide uppercase">
-              {state.teams[team].name}
+              {game.teams[team].name}
             </p>
             <p className="font-display text-5xl text-bulb-300 tabular-nums">
-              {state.teams[team].score}
+              {game.teams[team].score}
             </p>
           </div>
         ))}
       </div>
 
-      {state.lightning && <LightningResult lightning={state.lightning} />}
-
-      <Button size="lg" onClick={() => dispatch({ type: "RESET" })}>
-        🎅 Play again
-      </Button>
+      {game.lightning && <LightningResult lightning={game.lightning} />}
     </div>
   );
 }

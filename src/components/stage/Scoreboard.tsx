@@ -1,4 +1,4 @@
-import { TEAM_COLORS } from "@/components/game/teamColors";
+import { TEAM_COLORS } from "./teamColors";
 import { otherTeam } from "@/lib/game/rules";
 import type { RoundState, Team, TeamId } from "@/lib/game/types";
 

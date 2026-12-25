@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { LIGHTNING_SURVEYS, ROUND_SURVEYS } from "@/data/surveys";
-import { useSavedGame } from "@/hooks/useSavedGame";
+import { useShowSubscription } from "@/hooks/useShowSubscription";
 import { multiplierFor } from "@/lib/game/rules";
 import type { GameState, Survey } from "@/lib/game/types";
 import { SurveyCard } from "./SurveyCard";
@@ -13,7 +13,7 @@ type View = "game" | "all";
 
 /** Printable list of every answer, for the host's eyes only. */
 export function HostSheet() {
-  const game = useSavedGame();
+  const game = useShowSubscription("viewer")?.show.game ?? null;
   const hasGame = !!game && game.phase !== "setup" && game.surveys.length > 0;
   const [view, setView] = useState<View>("game");
   const showGame = hasGame && view === "game";
@@ -43,7 +43,7 @@ export function HostSheet() {
           )}
           <Button onClick={() => window.print()}>🖨️ Print</Button>
           <Link
-            href="/"
+            href="/host"
             className="inline-flex items-center rounded-xl px-4 py-2 font-bold ring-1 ring-white/15 hover:bg-white/10"
           >
             ← Back to game

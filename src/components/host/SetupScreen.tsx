@@ -7,8 +7,8 @@ import { LIGHTNING_TARGET, MAX_ROUNDS, MIN_ROUNDS, multiplierFor } from "@/lib/g
 import { TEAM_IDS, type GameSettings, type TeamId } from "@/lib/game/types";
 import { shuffle } from "@/lib/shuffle";
 import { useGame } from "./GameProvider";
-import { MarqueeSign } from "./MarqueeSign";
-import { TEAM_COLORS } from "./teamColors";
+import { MarqueeSign } from "@/components/stage/MarqueeSign";
+import { TEAM_COLORS } from "@/components/stage/teamColors";
 
 const ROUND_OPTIONS = Array.from({ length: MAX_ROUNDS - MIN_ROUNDS + 1 }, (_, i) => MIN_ROUNDS + i);
 
