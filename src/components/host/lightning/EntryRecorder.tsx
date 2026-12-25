@@ -48,6 +48,11 @@ export function EntryRecorder({
       <form onSubmit={handleSubmit} className="flex gap-2">
         <input
           autoFocus
+          // Touch keyboards: don't let autocorrect swap a quick answer for another word.
+          autoCorrect="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="done"
           value={response}
           onChange={(e) => {
             setResponse(e.target.value);
